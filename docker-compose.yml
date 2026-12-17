@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  proxmox-homelab-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: proxmox-homelab-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - proxmox_homelab_data:/data
+    networks:
+      - proxmox_homelab
+
+volumes:
+  proxmox_homelab_data:
+
+networks:
+  proxmox_homelab:
+    driver: bridge
