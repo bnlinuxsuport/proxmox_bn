@@ -22,8 +22,16 @@ class _VmsScreenState extends State<VmsScreen> {
   }
 
   Future<void> _load() async {
+    final api = context.read<ApiService>();
+    if (!api.hasServer) {
+      setState(() {
+        _vms = [];
+        _loading = false;
+      });
+      return;
+    }
     try {
-      final vms = await context.read<ApiService>().getVms();
+      final vms = await api.getVms();
       setState(() {
         _vms = vms;
         _loading = false;

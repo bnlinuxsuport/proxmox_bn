@@ -89,8 +89,16 @@ class _DashboardOverviewState extends State<_DashboardOverview> {
   }
 
   Future<void> _load() async {
+    final api = context.read<ApiService>();
+    if (!api.hasServer) {
+      setState(() {
+        _nodes = [];
+        _loading = false;
+      });
+      return;
+    }
     try {
-      final nodes = await context.read<ApiService>().getNodes();
+      final nodes = await api.getNodes();
       setState(() {
         _nodes = nodes;
         _loading = false;

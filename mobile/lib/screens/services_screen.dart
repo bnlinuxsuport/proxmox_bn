@@ -22,8 +22,16 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   Future<void> _load() async {
+    final api = context.read<ApiService>();
+    if (!api.hasServer) {
+      setState(() {
+        _services = [];
+        _loading = false;
+      });
+      return;
+    }
     try {
-      final services = await context.read<ApiService>().getServices();
+      final services = await api.getServices();
       setState(() {
         _services = services;
         _loading = false;

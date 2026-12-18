@@ -23,6 +23,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _hostController = TextEditingController();
   final TextEditingController _portController =
       TextEditingController(text: '8000');
+  final TextEditingController _userController = TextEditingController();
+  final TextEditingController _passController = TextEditingController();
   bool _sslEnabled = false;
 
   @override
@@ -36,10 +38,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _nameController.dispose();
     _hostController.dispose();
     _portController.dispose();
+    _userController.dispose();
+    _passController.dispose();
     super.dispose();
   }
 
   TranslationService get tr => context.read<TranslationService>();
+  ApiService get api => context.read<ApiService>();
 
   Future<String> _getConfigFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
@@ -84,7 +89,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _applyActiveServer() {
     if (_activeIndex == null || _activeIndex! >= _servers.length) return;
     final server = _servers[_activeIndex!];
-    context.read<ApiService>().setBaseUrl(server.baseUrl);
+    api.setServer(server).then((ok) {
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(api.error ?? 'Falha ao conectar ao servidor'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _exportConfigs() async {
@@ -128,9 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  tr.t('settings.import_hint'),
-                ),
+                Text(tr.t('settings.import_hint')),
                 const SizedBox(height: 12),
                 TextField(
                   controller: controller,
@@ -178,7 +190,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(tr.tr('settings.imported', {'count': imported.length.toString()})),
+              content: Text(tr.tr('settings.imported', {
+                'count': imported.length.toString()
+              })),
               backgroundColor: Colors.green,
             ),
           );
@@ -205,11 +219,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _nameController.text = s.name;
       _hostController.text = s.host;
       _portController.text = s.port.toString();
+      _userController.text = s.username;
+      _passController.text = s.password;
       _sslEnabled = s.useSsl;
     } else {
       _nameController.clear();
       _hostController.clear();
       _portController.text = '8000';
+      _userController.clear();
+      _passController.clear();
       _sslEnabled = false;
     }
 
@@ -249,6 +267,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    TextField(
+                      controller: _userController,
+                      decoration: InputDecoration(
+                        labelText: tr.t('settings.username'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _passController,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: tr.t('settings.password'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     SwitchListTile(
                       title: Text(tr.t('settings.use_https')),
                       value: _sslEnabled,
@@ -264,13 +299,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Text(tr.t('common.cancel')),
                 ),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final name = _nameController.text.trim();
                     final host = _hostController.text.trim();
                     final port =
                         int.tryParse(_portController.text.trim()) ?? 8000;
-                    if (name.isEmpty || host.isEmpty) {
-                      _showError(tr.t('settings.fill_name_host'));
+                    final user = _userController.text.trim();
+                    final pass = _passController.text.trim();
+                    if (name.isEmpty || host.isEmpty || user.isEmpty) {
+                      _showError(tr.t('settings.fill_name_host_user'));
                       return;
                     }
                     final config = ServerConfig(
@@ -278,6 +315,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       host: host,
                       port: port,
                       useSsl: _sslEnabled,
+                      username: user,
+                      password: pass,
                     );
                     setState(() {
                       if (isEdit) {
@@ -306,6 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _servers.removeAt(index);
       if (_servers.isEmpty) {
         _activeIndex = null;
+        api.logout();
       } else if (_activeIndex == index) {
         _activeIndex = 0;
         _applyActiveServer();
@@ -454,8 +494,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
+          if (_serverIsAuthenticated() != null)
+            ListTile(
+              leading: Icon(
+                _serverIsAuthenticated()!
+                    ? Icons.lock_open
+                    : Icons.lock,
+                color: _serverIsAuthenticated()! ? Colors.green : Colors.red,
+              ),
+              title: Text(api.isAuthenticated
+                  ? tr.t('settings.auth_ok')
+                  : tr.t('settings.auth_failed')),
+            ),
         ],
       ),
     );
+  }
+
+  bool? _serverIsAuthenticated() {
+    return api.isAuthenticated;
   }
 }
