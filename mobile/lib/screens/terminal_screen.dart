@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/translation_service.dart';
 
 class TerminalScreen extends StatefulWidget {
   const TerminalScreen({super.key});
@@ -8,9 +11,9 @@ class TerminalScreen extends StatefulWidget {
 }
 
 class _TerminalScreenState extends State<TerminalScreen> {
-  final _controller = TextEditingController();
+  final TextEditingController _controller = TextEditingController();
   final List<String> _history = [];
-  String _destination = 'Proxmox';
+  String _destination = 'proxmox';
   bool _connected = false;
 
   @override
@@ -29,24 +32,37 @@ class _TerminalScreenState extends State<TerminalScreen> {
     });
   }
 
+  String _destinationLabel(String code) {
+    switch (code) {
+      case 'lxc':
+        return 'Container LXC';
+      case 'vm':
+        return 'Máquina Virtual';
+      case 'proxmox':
+      default:
+        return 'Servidor Proxmox';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tr = context.watch<TranslationService>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Terminal Interativo')),
+      appBar: AppBar(title: Text(tr.t('terminal.title'))),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
             child: DropdownButtonFormField<String>(
               value: _destination,
-              decoration: const InputDecoration(
-                labelText: 'Destino',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: tr.t('terminal.destination'),
+                border: const OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'Proxmox', child: Text('Servidor Proxmox')),
-                DropdownMenuItem(value: 'LXC', child: Text('Container LXC')),
-                DropdownMenuItem(value: 'VM', child: Text('Máquina Virtual')),
+              items: [
+                DropdownMenuItem(value: 'proxmox', child: Text(tr.t('terminal.dest_proxmox'))),
+                DropdownMenuItem(value: 'lxc', child: Text(tr.t('terminal.dest_lxc'))),
+                DropdownMenuItem(value: 'vm', child: Text(tr.t('terminal.dest_vm'))),
               ],
               onChanged: (v) => setState(() => _destination = v!),
             ),
@@ -70,9 +86,9 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    decoration: const InputDecoration(
-                      hintText: 'Escreva um comando...',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      hintText: tr.t('terminal.hint'),
+                      border: const OutlineInputBorder(),
                     ),
                     onSubmitted: (_) => _send(),
                   ),

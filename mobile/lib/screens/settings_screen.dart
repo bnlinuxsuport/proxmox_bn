@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/server_config.dart';
 import '../services/api_service.dart';
+import '../services/translation_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -38,6 +39,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  TranslationService get tr => context.read<TranslationService>();
+
   Future<String> _getConfigFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
     return '${dir.path}/proxmox_servers.json';
@@ -61,7 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         });
       }
     } catch (e) {
-      _showError('Erro ao carregar configurações: $e');
+      _showError(tr.tr('settings.error_load', {'error': e.toString()}));
     }
   }
 
@@ -74,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       await file.writeAsString(jsonString);
     } catch (e) {
-      _showError('Erro ao guardar configurações: $e');
+      _showError(tr.tr('settings.error_save', {'error': e.toString()}));
     }
   }
 
@@ -86,7 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _exportConfigs() async {
     if (_servers.isEmpty) {
-      _showError('Não há servidores para exportar.');
+      _showError(tr.t('error.no_servers'));
       return;
     }
     try {
@@ -99,18 +102,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Configurações exportadas para:\n$path'),
+            content: Text(tr.tr('settings.exported_to', {'path': path})),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 5),
             action: SnackBarAction(
-              label: 'OK',
+              label: tr.t('common.ok'),
               onPressed: () {},
             ),
           ),
         );
       }
     } catch (e) {
-      _showError('Erro ao exportar configurações: $e');
+      _showError(tr.tr('settings.error_export', {'error': e.toString()}));
     }
   }
 
@@ -121,12 +124,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
-            title: const Text('Importar configurações'),
+            title: Text(tr.t('settings.import')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Insira o caminho do ficheiro JSON (ex: /storage/emulated/0/Download/proxmox_servers.json):',
+                Text(
+                  tr.t('settings.import_hint'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -141,12 +144,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancelar'),
+                child: Text(tr.t('common.cancel')),
               ),
               ElevatedButton(
                 onPressed: () =>
                     Navigator.pop(dialogContext, controller.text.trim()),
-                child: const Text('Importar'),
+                child: Text(tr.t('settings.import')),
               ),
             ],
           );
@@ -155,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (path == null || path.isEmpty) return;
         final file = File(path);
         if (!await file.exists()) {
-          _showError('Ficheiro não encontrado: $path');
+          _showError(tr.tr('settings.error_file_not_found', {'path': path}));
           return;
         }
         final jsonString = await file.readAsString();
@@ -175,14 +178,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${imported.length} servidor(es) importado(s).'),
+              content: Text(tr.tr('settings.imported', {'count': imported.length.toString()})),
               backgroundColor: Colors.green,
             ),
           );
         }
       });
     } catch (e) {
-      _showError('Erro ao importar configurações: $e');
+      _showError(tr.tr('settings.error_import', {'error': e.toString()}));
     }
   }
 
@@ -216,38 +219,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text(isEdit ? 'Editar servidor' : 'Adicionar servidor'),
+              title: Text(isEdit ? tr.t('settings.edit') : tr.t('settings.add')),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
                       controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Nome',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: tr.t('settings.name'),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _hostController,
-                      decoration: const InputDecoration(
-                        labelText: 'Host / IP',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: tr.t('settings.host'),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _portController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Porta',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: tr.t('settings.port'),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     SwitchListTile(
-                      title: const Text('Usar HTTPS'),
+                      title: Text(tr.t('settings.use_https')),
                       value: _sslEnabled,
                       onChanged: (val) =>
                           setDialogState(() => _sslEnabled = val),
@@ -258,7 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancelar'),
+                  child: Text(tr.t('common.cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -267,7 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     final port =
                         int.tryParse(_portController.text.trim()) ?? 8000;
                     if (name.isEmpty || host.isEmpty) {
-                      _showError('Preencha nome e host.');
+                      _showError(tr.t('settings.fill_name_host'));
                       return;
                     }
                     final config = ServerConfig(
@@ -288,7 +291,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _saveConfigs();
                     Navigator.pop(dialogContext);
                   },
-                  child: Text(isEdit ? 'Guardar' : 'Adicionar'),
+                  child: Text(isEdit ? tr.t('settings.save') : tr.t('settings.add')),
                 ),
               ],
             );
@@ -314,11 +317,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _saveConfigs();
   }
 
+  void _changeLanguage(String code) {
+    context.read<TranslationService>().setLanguage(code);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tr = context.watch<TranslationService>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Configurações de Servidores'),
+        title: Text(tr.t('settings.title')),
       ),
       body: Column(
         children: [
@@ -329,20 +337,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Expanded(
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.add),
-                    label: const Text('Adicionar servidor'),
+                    label: Text(tr.t('settings.add')),
                     onPressed: _addOrEditServer,
                   ),
                 ),
                 const SizedBox(width: 12),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.file_download),
-                  label: const Text('Exportar JSON'),
+                  label: Text(tr.t('settings.export')),
                   onPressed: _exportConfigs,
                 ),
                 const SizedBox(width: 12),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.file_upload),
-                  label: const Text('Importar JSON'),
+                  label: Text(tr.t('settings.import')),
                   onPressed: _importConfigs,
                 ),
               ],
@@ -351,10 +359,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Divider(),
           Expanded(
             child: _servers.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Nenhum servidor configurado.\nAdicione um servidor para começar.',
-                      textAlign: TextAlign.center,
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.cloud_off,
+                          size: 64,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          tr.t('settings.no_servers'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(
@@ -382,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               IconButton(
                                 icon: const Icon(Icons.edit, color: Colors.blue),
                                 onPressed: () => _addOrEditServer(index: index),
-                                tooltip: 'Editar',
+                                tooltip: tr.t('settings.edit'),
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete, color: Colors.red),
@@ -401,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   });
                                   _saveConfigs();
                                 },
-                                tooltip: 'Definir como ativo',
+                                tooltip: tr.t('settings.server_active'),
                               ),
                             ],
                           ),
@@ -409,6 +432,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       );
                     },
                   ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(tr.t('settings.language')),
+            trailing: DropdownButton<String>(
+              value: tr.languageCode,
+              items: [
+                DropdownMenuItem(
+                  value: 'pt',
+                  child: Text(tr.t('settings.language_pt')),
+                ),
+                DropdownMenuItem(
+                  value: 'en',
+                  child: Text(tr.t('settings.language_en')),
+                ),
+              ],
+              onChanged: (code) {
+                if (code != null) _changeLanguage(code);
+              },
+            ),
           ),
         ],
       ),

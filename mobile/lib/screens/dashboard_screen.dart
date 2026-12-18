@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/api_service.dart';
+import '../services/translation_service.dart';
 import '../models/node.dart';
 import 'vms_screen.dart';
 import 'containers_screen.dart';
@@ -30,29 +31,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.watch<TranslationService>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Proxmox Homelab Manager'),
+        title: Text(tr.t('app.title')),
       ),
       body: _screens[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Dashboard'),
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.desktop_windows),
-            label: 'VMs',
+            icon: const Icon(Icons.dashboard),
+            label: tr.t('dashboard.title'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.smartphone),
-            label: 'Containers',
+            icon: const Icon(Icons.desktop_windows),
+            label: tr.t('vms.title'),
           ),
-          NavigationDestination(icon: Icon(Icons.tune), label: 'Serviços'),
-          NavigationDestination(icon: Icon(Icons.terminal), label: 'Terminal'),
           NavigationDestination(
-            icon: Icon(Icons.settings),
-            label: 'Configurações',
+            icon: const Icon(Icons.smartphone),
+            label: tr.t('containers.title'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.tune),
+            label: tr.t('services.title'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.terminal),
+            label: tr.t('terminal.title'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings),
+            label: tr.t('settings.title'),
           ),
         ],
       ),
@@ -87,9 +98,10 @@ class _DashboardOverviewState extends State<_DashboardOverview> {
     } catch (e) {
       setState(() => _loading = false);
       if (mounted) {
+        final tr = context.read<TranslationService>();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao carregar nós: $e'),
+            content: Text(tr.tr('error.nodes', {'error': e.toString()})),
             backgroundColor: Colors.red,
           ),
         );
@@ -99,15 +111,37 @@ class _DashboardOverviewState extends State<_DashboardOverview> {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.watch<TranslationService>();
     return RefreshIndicator(
       onRefresh: _load,
       child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _nodes.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Nenhum nó encontrado.\nConfigure o servidor em Configurações.',
-                    textAlign: TextAlign.center,
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.cloud_off,
+                        size: 80,
+                        color: Colors.grey,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tr.t('dashboard.no_nodes'),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        tr.t('dashboard.configure_server'),
+                        style: TextStyle(color: Colors.grey.shade600),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 )
               : ListView.builder(
@@ -146,19 +180,19 @@ class _DashboardOverviewState extends State<_DashboardOverview> {
                               children: [
                                 Expanded(
                                   child: _stat(
-                                    'CPU',
+                                    tr.t('dashboard.cpu'),
                                     '${node.cpuUsagePercent.toStringAsFixed(1)}%',
                                   ),
                                 ),
                                 Expanded(
                                   child: _stat(
-                                    'RAM',
+                                    tr.t('dashboard.ram'),
                                     '${node.memoryUsagePercent.toStringAsFixed(1)}%',
                                   ),
                                 ),
                                 Expanded(
                                   child: _stat(
-                                    'Disco',
+                                    tr.t('dashboard.disk'),
                                     '${node.diskUsagePercent.toStringAsFixed(1)}%',
                                   ),
                                 ),

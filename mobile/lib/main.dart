@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'services/api_service.dart';
+import 'services/translation_service.dart';
 
 void main() {
   runApp(const ProxmoxHomelabApp());
@@ -13,15 +15,29 @@ class ProxmoxHomelabApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => ApiService(),
-      child: MaterialApp(
-        title: 'Proxmox Homelab Manager',
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        ),
-        home: const DashboardScreen(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => TranslationService()..init()),
+        ChangeNotifierProvider(create: (_) => ApiService()),
+      ],
+      child: Consumer<TranslationService>(
+        builder: (context, translation, child) {
+          return MaterialApp(
+            title: 'Proxmox Homelab Manager',
+            theme: ThemeData(
+              useMaterial3: true,
+              colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+            ),
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [Locale('pt'), Locale('en')],
+            locale: Locale(translation.languageCode),
+            home: const DashboardScreen(),
+          );
+        },
       ),
     );
   }
