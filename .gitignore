@@ -9,6 +9,11 @@ android/keystore*
 ios/Runner/GeneratedPluginRegistrant.*
 *.iml
 
+# Flutter create / Android Studio generated
+mobile/.metadata
+mobile/.dart_tool/
+mobile/build/
+
 # Python
 __pycache__/
 *.py[cod]
