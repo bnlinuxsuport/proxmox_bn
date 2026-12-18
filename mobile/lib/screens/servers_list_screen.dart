@@ -27,6 +27,9 @@ class _ServersListScreenState extends State<ServersListScreen> {
   final TextEditingController _userController = TextEditingController();
   final TextEditingController _passController = TextEditingController();
   bool _sslEnabled = false;
+  bool _isTesting = false;
+  String? _testMessage;
+  bool _testSuccess = false;
 
   @override
   void initState() {
@@ -84,6 +87,61 @@ class _ServersListScreenState extends State<ServersListScreen> {
       await file.writeAsString(jsonString);
     } catch (e) {
       _showError(tr.tr('settings.error_save', {'error': e.toString()}));
+    }
+  }
+
+  Future<void> _testConnection() async {
+    final name = _nameController.text.trim();
+    final host = _hostController.text.trim();
+    final port = int.tryParse(_portController.text.trim()) ?? 8000;
+    final user = _userController.text.trim();
+    final pass = _passController.text.trim();
+
+    if (name.isEmpty || host.isEmpty || user.isEmpty) {
+      setState(() {
+        _testMessage = tr.t('settings.fill_name_host_user');
+        _testSuccess = false;
+        _testMessage = _testMessage;
+      });
+      return;
+    }
+
+    setState(() {
+      _isTesting = true;
+      _testMessage = null;
+      _testSuccess = false;
+    });
+
+    try {
+      final testConfig = ServerConfig(
+        name: name,
+        host: host,
+        port: port,
+        useSsl: _sslEnabled,
+        username: user,
+        password: pass,
+      );
+      final ok = await api.setServer(testConfig);
+      if (ok) {
+        setState(() {
+          _testMessage = tr.t('settings.connection_ok', defaultValue: 'Ligação bem-sucedida!');
+          _testSuccess = true;
+        });
+      } else {
+        setState(() {
+          _testMessage = api.error ?? 'Falha na autenticação.';
+          _testSuccess = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _testMessage = 'Erro: $e';
+        _testSuccess = false;
+      });
+    } finally {
+      setState(() {
+        _isTesting = false;
+      });
     }
   }
 
@@ -238,6 +296,11 @@ class _ServersListScreenState extends State<ServersListScreen> {
       _passController.clear();
       _sslEnabled = false;
     }
+    setState(() {
+      _isTesting = false;
+      _testMessage = null;
+      _testSuccess = false;
+    });
 
     showDialog(
       context: context,
@@ -456,6 +519,63 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           fillColor: Colors.grey.shade50,
                         ),
                       ),
+                      const SizedBox(height: 24),
+                      // Resultado do teste de conexão
+                      if (_testMessage != null)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _testSuccess!
+                                ? Colors.green.withOpacity(0.1)
+                                : Colors.red.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _testSuccess!
+                                  ? Colors.green.withOpacity(0.3)
+                                  : Colors.red.withOpacity(0.3),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _testSuccess! ? Icons.check_circle : Icons.error,
+                                color: _testSuccess!
+                                    ? Colors.green.shade700
+                                    : Colors.red.shade700,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _testMessage!,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: _testSuccess!
+                                        ? Colors.green.shade700
+                                        : Colors.red.shade700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (_isTesting)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              SizedBox(width: 12),
+                              Text('A testar conexão...'),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 28),
                       // Botões de ação
                       Row(
@@ -476,6 +596,30 @@ class _ServersListScreenState extends State<ServersListScreen> {
                                 tr.t('common.cancel'),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.network_check, color: Colors.deepPurple),
+                              onPressed: _isTesting ? null : _testConnection,
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                foregroundColor: Colors.deepPurple,
+                                side: const BorderSide(color: Colors.deepPurple),
+                              ),
+                              label: Text(
+                                tr.t('settings.test_connection'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
                                 ),
                               ),
                             ),
