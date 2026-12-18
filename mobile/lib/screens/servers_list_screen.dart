@@ -244,122 +244,303 @@ class _ServersListScreenState extends State<ServersListScreen> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
+            return Dialog(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
               ),
-              title: Text(isEdit ? tr.t('settings.edit') : tr.t('settings.add')),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: tr.t('settings.name'),
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.device_hub),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _hostController,
-                      decoration: InputDecoration(
-                        labelText: tr.t('settings.host'),
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.cloud),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: _portController,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: tr.t('settings.port'),
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.tune),
+              child: Container(
+                width: double.maxFinite,
+                constraints: const BoxConstraints(maxWidth: 420),
+                padding: const EdgeInsets.all(20),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Cabeçalho
+                      Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: Colors.deepPurple.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.device_hub,
+                              color: Colors.deepPurple,
+                              size: 26,
                             ),
                           ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEdit ? tr.t('settings.edit') : tr.t('settings.add'),
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isEdit
+                                      ? 'Modifique os dados do servidor'
+                                      : 'Configure um novo servidor Proxmox',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      // Nome do servidor
+                      Text(
+                        tr.t('settings.name'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SwitchListTile.adaptive(
-                            title: Text(tr.t('settings.use_https')),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          hintText: 'Ex: Meu Proxmox',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          prefixIcon: const Icon(Icons.device_hub),
+                          filled: true,
+                          fillColor: Colors.grey.shade50,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Host e porta lado a lado
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  tr.t('settings.host'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _hostController,
+                                  decoration: InputDecoration(
+                                    hintText: '192.168.1.100',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    prefixIcon: const Icon(Icons.cloud),
+                                    filled: true,
+                                    fillColor: Colors.grey.shade50,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  tr.t('settings.port'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _portController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    hintText: '8006',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    prefixIcon: const Icon(Icons.tune),
+                                    filled: true,
+                                    fillColor: Colors.grey.shade50,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // HTTPS toggle
+                      Row(
+                        children: [
+                          Switch.adaptive(
                             value: _sslEnabled,
                             onChanged: (val) =>
                                 setDialogState(() => _sslEnabled = val),
-                            contentPadding: EdgeInsets.zero,
+                            activeColor: Colors.deepPurple,
                           ),
+                          const SizedBox(width: 12),
+                          Text(
+                            tr.t('settings.use_https'),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      // Utilizador
+                      Text(
+                        tr.t('settings.username'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _userController,
-                      decoration: InputDecoration(
-                        labelText: tr.t('settings.username'),
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.person),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _passController,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: tr.t('settings.password'),
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.lock),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _userController,
+                        decoration: InputDecoration(
+                          hintText: 'admin',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          prefixIcon: const Icon(Icons.person),
+                          filled: true,
+                          fillColor: Colors.grey.shade50,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      // Senha
+                      Text(
+                        tr.t('settings.password'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _passController,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          hintText: '••••••••',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          prefixIcon: const Icon(Icons.lock),
+                          filled: true,
+                          fillColor: Colors.grey.shade50,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      // Botões de ação
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                foregroundColor: Colors.grey.shade700,
+                              ),
+                              child: Text(
+                                tr.t('common.cancel'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.save, color: Colors.white),
+                              onPressed: () async {
+                                final name = _nameController.text.trim();
+                                final host = _hostController.text.trim();
+                                final port =
+                                    int.tryParse(_portController.text.trim()) ??
+                                        8000;
+                                final user = _userController.text.trim();
+                                final pass = _passController.text.trim();
+                                if (name.isEmpty || host.isEmpty || user.isEmpty) {
+                                  _showError(tr.t('settings.fill_name_host_user'));
+                                  return;
+                                }
+                                final config = ServerConfig(
+                                  name: name,
+                                  host: host,
+                                  port: port,
+                                  useSsl: _sslEnabled,
+                                  username: user,
+                                  password: pass,
+                                );
+                                setState(() {
+                                  if (isEdit) {
+                                    _servers[index!] = config;
+                                  } else {
+                                    _servers.add(config);
+                                    _activeIndex = _servers.length - 1;
+                                  }
+                                });
+                                _saveConfigs();
+                                Navigator.pop(dialogContext);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.deepPurple,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 2,
+                              ),
+                              label: Text(
+                                isEdit ? tr.t('settings.save') : tr.t('settings.add'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(tr.t('common.cancel')),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.save),
-                  onPressed: () async {
-                    final name = _nameController.text.trim();
-                    final host = _hostController.text.trim();
-                    final port =
-                        int.tryParse(_portController.text.trim()) ?? 8000;
-                    final user = _userController.text.trim();
-                    final pass = _passController.text.trim();
-                    if (name.isEmpty || host.isEmpty || user.isEmpty) {
-                      _showError(tr.t('settings.fill_name_host_user'));
-                      return;
-                    }
-                    final config = ServerConfig(
-                      name: name,
-                      host: host,
-                      port: port,
-                      useSsl: _sslEnabled,
-                      username: user,
-                      password: pass,
-                    );
-                    setState(() {
-                      if (isEdit) {
-                        _servers[index!] = config;
-                      } else {
-                        _servers.add(config);
-                        _activeIndex = _servers.length - 1;
-                      }
-                    });
-                    _saveConfigs();
-                    Navigator.pop(dialogContext);
-                  },
-                  label: Text(isEdit ? tr.t('settings.save') : tr.t('settings.add')),
-                ),
-              ],
             );
           },
         );
