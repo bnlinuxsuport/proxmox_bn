@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 import '../models/node.dart';
 import '../models/vm.dart';
@@ -14,11 +16,20 @@ class ApiService extends ChangeNotifier {
   String? _error;
   bool _isAuthenticated = false;
 
+  late http.Client _client;
+
   ServerConfig? get server => _server;
   String? get token => _token;
   String? get error => _error;
   bool get isAuthenticated => _isAuthenticated;
   bool get hasServer => _server != null;
+
+  ApiService() {
+    // Cliente HTTP que aceita certificados auto-assinados (essencial para Proxmox/homelab)
+    final httpClient = HttpClient()
+      ..badCertificateCallback = ((cert, host, port) => true);
+    _client = IOClient(httpClient);
+  }
 
   /// Define o servidor ativo e tenta autenticar.
   Future<bool> setServer(ServerConfig config) async {
@@ -38,7 +49,7 @@ class ApiService extends ChangeNotifier {
       return false;
     }
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('${_server!.baseUrl}/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
@@ -79,7 +90,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('${_server!.baseUrl}/nodes'),
       headers: _headers,
     );
@@ -100,7 +111,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('${_server!.baseUrl}/vms'),
       headers: _headers,
     );
@@ -121,7 +132,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('${_server!.baseUrl}/containers'),
       headers: _headers,
     );
@@ -142,7 +153,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('${_server!.baseUrl}/services'),
       headers: _headers,
     );
@@ -163,7 +174,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('${_server!.baseUrl}/vms/$vmid/$action'),
       headers: _headers,
     );
@@ -183,7 +194,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('${_server!.baseUrl}/containers/$vmid/$action'),
       headers: _headers,
     );
@@ -205,7 +216,7 @@ class ApiService extends ChangeNotifier {
     if (_server == null) {
       throw Exception('Nenhum servidor configurado.');
     }
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('${_server!.baseUrl}/assistant/command'),
       headers: _headers,
       body: jsonEncode({'instruction': instruction}),
