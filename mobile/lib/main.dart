@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
-import 'screens/dashboard_screen.dart';
+import 'screens/servers_list_screen.dart';
+import 'screens/server_dashboard_screen.dart';
 import 'services/api_service.dart';
 import 'services/translation_service.dart';
 
@@ -22,20 +23,26 @@ class ProxmoxHomelabApp extends StatelessWidget {
       ],
       child: Consumer<TranslationService>(
         builder: (context, translation, child) {
-          return MaterialApp(
-            title: 'Proxmox Homelab Manager',
-            theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-            ),
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const [Locale('pt'), Locale('en')],
-            locale: Locale(translation.languageCode),
-            home: const DashboardScreen(),
+          return Consumer<ApiService>(
+            builder: (context, api, child) {
+              return MaterialApp(
+                title: 'Proxmox Homelab Manager',
+                theme: ThemeData(
+                  useMaterial3: true,
+                  colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+                ),
+                localizationsDelegates: const [
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                supportedLocales: const [Locale('pt'), Locale('en')],
+                locale: Locale(translation.languageCode),
+                home: api.hasServer
+                    ? ServerDashboardScreen()
+                    : ServersListScreen(),
+              );
+            },
           );
         },
       ),

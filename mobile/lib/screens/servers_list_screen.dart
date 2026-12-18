@@ -7,15 +7,16 @@ import 'package:provider/provider.dart';
 import '../models/server_config.dart';
 import '../services/api_service.dart';
 import '../services/translation_service.dart';
+import 'server_dashboard_screen.dart';
 
-class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+class ServersListScreen extends StatefulWidget {
+  const ServersListScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  State<ServersListScreen> createState() => _ServersListScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _ServersListScreenState extends State<ServersListScreen> {
   final List<ServerConfig> _servers = [];
   int? _activeIndex;
 
@@ -62,9 +63,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _servers
             ..clear()
             ..addAll(data.map((e) => ServerConfig.fromJson(e)));
-          if (_servers.isNotEmpty) {
+          _activeIndex = _servers.indexWhere((s) => s.name == api.server?.name);
+          if (_activeIndex == null && _servers.isNotEmpty) {
             _activeIndex = 0;
-            _applyActiveServer();
           }
         });
       }
@@ -86,19 +87,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _applyActiveServer() {
-    if (_activeIndex == null || _activeIndex! >= _servers.length) return;
-    final server = _servers[_activeIndex!];
-    api.setServer(server).then((ok) {
-      if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(api.error ?? 'Falha ao conectar ao servidor'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    });
+  Future<void> _selectServer(int index) async {
+    final server = _servers[index];
+    setState(() => _activeIndex = index);
+    final ok = await api.setServer(server);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(api.error ?? 'Falha ao conectar ao servidor'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } else if (ok && mounted) {
+      // Navega para o menu do servidor
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => ServerDashboardScreen()),
+      );
+    }
   }
 
   Future<void> _exportConfigs() async {
@@ -182,7 +188,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ..clear()
             ..addAll(imported);
           _activeIndex = _servers.isNotEmpty ? 0 : null;
-          if (_activeIndex != null) _applyActiveServer();
+          if (_activeIndex != null) {
+            final server = _servers[_activeIndex!];
+            api.setServer(server);
+          }
         });
 
         await _saveConfigs();
@@ -323,9 +332,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _servers[index!] = config;
                       } else {
                         _servers.add(config);
-                        if (_activeIndex == null) _activeIndex = 0;
+                        _activeIndex = _servers.length - 1;
                       }
-                      _applyActiveServer();
                     });
                     _saveConfigs();
                     Navigator.pop(dialogContext);
@@ -348,10 +356,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         api.logout();
       } else if (_activeIndex == index) {
         _activeIndex = 0;
-        _applyActiveServer();
       } else if (_activeIndex != null && _activeIndex! > index) {
         _activeIndex = _activeIndex! - 1;
-        _applyActiveServer();
       }
     });
     _saveConfigs();
@@ -366,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final tr = context.watch<TranslationService>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.t('settings.title')),
+        title: Text(tr.t('app.title')),
       ),
       body: Column(
         children: [
@@ -378,7 +384,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.add),
                     label: Text(tr.t('settings.add')),
-                    onPressed: _addOrEditServer,
+                    onPressed: () => _addOrEditServer(),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -438,10 +444,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: isActive ? Colors.deepPurple : null,
                           ),
                           title: Text(s.name),
-                          subtitle: Text(s.baseUrl),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s.baseUrl),
+                              if (s.username.isNotEmpty)
+                                Text(
+                                  '${tr.t('settings.username')}: ${s.username}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                            ],
+                          ),
                           trailing: Wrap(
                             spacing: 8,
                             children: [
+                              IconButton(
+                                icon: Icon(
+                                  isActive ? Icons.check : Icons.play_arrow,
+                                  color: isActive ? Colors.green : null,
+                                ),
+                                onPressed: () => _selectServer(index),
+                                tooltip: isActive
+                                    ? tr.t('settings.server_active')
+                                    : 'Entrar',
+                              ),
                               IconButton(
                                 icon: const Icon(Icons.edit, color: Colors.blue),
                                 onPressed: () => _addOrEditServer(index: index),
@@ -451,20 +477,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 icon: const Icon(Icons.delete, color: Colors.red),
                                 onPressed: () => _removeServer(index),
                                 tooltip: 'Remover',
-                              ),
-                              IconButton(
-                                icon: Icon(
-                                  isActive ? Icons.check : Icons.radio_button_unchecked,
-                                  color: isActive ? Colors.green : null,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _activeIndex = index;
-                                    _applyActiveServer();
-                                  });
-                                  _saveConfigs();
-                                },
-                                tooltip: tr.t('settings.server_active'),
                               ),
                             ],
                           ),
@@ -494,24 +506,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
-          if (_serverIsAuthenticated() != null)
-            ListTile(
-              leading: Icon(
-                _serverIsAuthenticated()!
-                    ? Icons.lock_open
-                    : Icons.lock,
-                color: _serverIsAuthenticated()! ? Colors.green : Colors.red,
-              ),
-              title: Text(api.isAuthenticated
-                  ? tr.t('settings.auth_ok')
-                  : tr.t('settings.auth_failed')),
-            ),
         ],
       ),
     );
-  }
-
-  bool? _serverIsAuthenticated() {
-    return api.isAuthenticated;
   }
 }

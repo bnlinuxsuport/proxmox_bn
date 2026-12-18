@@ -8,16 +8,16 @@ import 'vms_screen.dart';
 import 'containers_screen.dart';
 import 'services_screen.dart';
 import 'terminal_screen.dart';
-import 'settings_screen.dart';
+import 'servers_list_screen.dart';
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+class ServerDashboardScreen extends StatefulWidget {
+  const ServerDashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<ServerDashboardScreen> createState() => _ServerDashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _ServerDashboardScreenState extends State<ServerDashboardScreen> {
   int _selectedIndex = 0;
 
   final List<Widget> _screens = [
@@ -26,15 +26,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const ContainersScreen(),
     const ServicesScreen(),
     const TerminalScreen(),
-    const SettingsScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final api = context.watch<ApiService>();
     final tr = context.watch<TranslationService>();
+
+    // Se não há servidor ativo, volta para a lista
+    if (!api.hasServer) {
+      return ServersListScreen();
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.t('app.title')),
+        title: Text('${tr.t('app.title')} - ${api.server!.name}'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              api.logout();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => ServersListScreen()),
+              );
+            },
+            tooltip: 'Sair do servidor',
+          ),
+        ],
       ),
       body: _screens[_selectedIndex],
       bottomNavigationBar: NavigationBar(
@@ -60,10 +79,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           NavigationDestination(
             icon: const Icon(Icons.terminal),
             label: tr.t('terminal.title'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings),
-            label: tr.t('settings.title'),
           ),
         ],
       ),
@@ -145,7 +160,7 @@ class _DashboardOverviewState extends State<_DashboardOverview> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        tr.t('dashboard.configure_server'),
+                        'Servidor: ${context.read<ApiService>().server?.name ?? ''}',
                         style: TextStyle(color: Colors.grey.shade600),
                         textAlign: TextAlign.center,
                       ),
