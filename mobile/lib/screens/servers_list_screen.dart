@@ -628,22 +628,6 @@ class _ServersListScreenState extends State<ServersListScreen> {
             style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 32),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.add, color: Colors.white),
-            label: Text(
-              tr.t('settings.add_server', defaultValue: 'Adicionar primeiro servidor'),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.deepPurple,
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-            ),
-            onPressed: () => _addOrEditServer(),
-          ),
         ],
       ),
     );
