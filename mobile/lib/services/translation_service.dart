@@ -27,9 +27,9 @@ class TranslationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  String t(String key) {
+  String t(String key, {String? defaultValue}) {
     final map = _strings[languageCode];
-    return map?[key] ?? map?[defaultLanguage] ?? key;
+    return map?[key] ?? defaultValue ?? map?[defaultLanguage] ?? key;
   }
 
   static final Map<String, Map<String, String>> _strings = {
@@ -81,6 +81,11 @@ class TranslationService extends ChangeNotifier {
       'settings.password': 'Palavra-passe',
       'settings.fill_name_host_user': 'Preencha nome, host e utilizador.',
       'settings.use_https': 'Usar HTTPS',
+      'settings.remove_server': 'Remover servidor',
+      'settings.remove_confirm': 'Tem a certeza que pretende remover este servidor?',
+      'settings.no_servers_title': 'Sem servidores configurados',
+      'settings.no_servers_subtitle': 'Adicione um servidor Proxmox para começar a gerir o seu homelab.',
+      'settings.add_server': 'Adicionar primeiro servidor',
       'settings.auth_ok': 'Autenticado',
       'settings.auth_failed': 'Não autenticado',
       'settings.export': 'Exportar JSON',
@@ -154,6 +159,11 @@ class TranslationService extends ChangeNotifier {
       'settings.password': 'Password',
       'settings.fill_name_host_user': 'Fill in name, host and username.',
       'settings.use_https': 'Use HTTPS',
+      'settings.remove_server': 'Remove server',
+      'settings.remove_confirm': 'Are you sure you want to remove this server?',
+      'settings.no_servers_title': 'No servers configured',
+      'settings.no_servers_subtitle': 'Add a Proxmox server to start managing your homelab.',
+      'settings.add_server': 'Add first server',
       'settings.auth_ok': 'Authenticated',
       'settings.auth_failed': 'Not authenticated',
       'settings.export': 'Export JSON',

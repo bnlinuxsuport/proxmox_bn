@@ -99,7 +99,6 @@ class _ServersListScreenState extends State<ServersListScreen> {
         ),
       );
     } else if (ok && mounted) {
-      // Navega para o menu do servidor
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => ServerDashboardScreen()),
@@ -124,7 +123,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
           SnackBar(
             content: Text(tr.tr('settings.exported_to', {'path': path})),
             backgroundColor: Colors.green,
-            duration: const Duration(seconds: 5),
+            duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: tr.t('common.ok'),
               onPressed: () {},
@@ -246,6 +245,9 @@ class _ServersListScreenState extends State<ServersListScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               title: Text(isEdit ? tr.t('settings.edit') : tr.t('settings.add')),
               content: SingleChildScrollView(
                 child: Column(
@@ -256,6 +258,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
                       decoration: InputDecoration(
                         labelText: tr.t('settings.name'),
                         border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.device_hub),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -264,16 +267,35 @@ class _ServersListScreenState extends State<ServersListScreen> {
                       decoration: InputDecoration(
                         labelText: tr.t('settings.host'),
                         border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.cloud),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: _portController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: tr.t('settings.port'),
-                        border: const OutlineInputBorder(),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: _portController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: tr.t('settings.port'),
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.tune),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SwitchListTile.adaptive(
+                            title: Text(tr.t('settings.use_https')),
+                            value: _sslEnabled,
+                            onChanged: (val) =>
+                                setDialogState(() => _sslEnabled = val),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -281,6 +303,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
                       decoration: InputDecoration(
                         labelText: tr.t('settings.username'),
                         border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.person),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -290,14 +313,8 @@ class _ServersListScreenState extends State<ServersListScreen> {
                       decoration: InputDecoration(
                         labelText: tr.t('settings.password'),
                         border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.lock),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    SwitchListTile(
-                      title: Text(tr.t('settings.use_https')),
-                      value: _sslEnabled,
-                      onChanged: (val) =>
-                          setDialogState(() => _sslEnabled = val),
                     ),
                   ],
                 ),
@@ -307,7 +324,9 @@ class _ServersListScreenState extends State<ServersListScreen> {
                   onPressed: () => Navigator.pop(dialogContext),
                   child: Text(tr.t('common.cancel')),
                 ),
-                ElevatedButton(
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.save),
                   onPressed: () async {
                     final name = _nameController.text.trim();
                     final host = _hostController.text.trim();
@@ -338,7 +357,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
                     _saveConfigs();
                     Navigator.pop(dialogContext);
                   },
-                  child: Text(isEdit ? tr.t('settings.save') : tr.t('settings.add')),
+                  label: Text(isEdit ? tr.t('settings.save') : tr.t('settings.add')),
                 ),
               ],
             );
@@ -348,165 +367,411 @@ class _ServersListScreenState extends State<ServersListScreen> {
     );
   }
 
-  void _removeServer(int index) {
-    setState(() {
-      _servers.removeAt(index);
-      if (_servers.isEmpty) {
-        _activeIndex = null;
-        api.logout();
-      } else if (_activeIndex == index) {
-        _activeIndex = 0;
-      } else if (_activeIndex != null && _activeIndex! > index) {
-        _activeIndex = _activeIndex! - 1;
-      }
-    });
-    _saveConfigs();
+  void _removeServer(int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(tr.t('settings.remove_server', defaultValue: 'Remover servidor')),
+        content: Text(
+          tr.t('settings.remove_confirm', defaultValue: 'Tem a certeza que pretende remover este servidor?'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr.t('common.cancel')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr.t('common.ok')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      setState(() {
+        _servers.removeAt(index);
+        if (_servers.isEmpty) {
+          _activeIndex = null;
+          api.logout();
+        } else if (_activeIndex == index) {
+          _activeIndex = 0;
+        } else if (_activeIndex != null && _activeIndex! > index) {
+          _activeIndex = _activeIndex! - 1;
+        }
+      });
+      _saveConfigs();
+    }
   }
 
   void _changeLanguage(String code) {
     context.read<TranslationService>().setLanguage(code);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final tr = context.watch<TranslationService>();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr.t('app.title')),
-      ),
-      body: Column(
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.add),
-                    label: Text(tr.t('settings.add')),
-                    onPressed: () => _addOrEditServer(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.file_download),
-                  label: Text(tr.t('settings.export')),
-                  onPressed: _exportConfigs,
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.file_upload),
-                  label: Text(tr.t('settings.import')),
-                  onPressed: _importConfigs,
-                ),
-              ],
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              color: Colors.deepPurple.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.cloud_off,
+              size: 56,
+              color: Colors.deepPurple,
             ),
           ),
-          const Divider(),
-          Expanded(
-            child: _servers.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: 24),
+          Text(
+            tr.t('settings.no_servers_title', defaultValue: 'Sem servidores configurados'),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr.t('settings.no_servers_subtitle', defaultValue: 'Adicione um servidor Proxmox para começar a gerir o seu homelab.'),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 32),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: Text(
+              tr.t('settings.add_server', defaultValue: 'Adicionar primeiro servidor'),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.deepPurple,
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
+            onPressed: () => _addOrEditServer(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerCard(ServerConfig s, int index) {
+    final tr = context.watch<TranslationService>();
+    final isActive = _activeIndex == index;
+    final authStatus = api.isAuthenticated;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      elevation: isActive ? 4 : 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: isActive
+            ? BorderSide(color: Colors.deepPurple, width: 2)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _selectServer(index),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? Colors.deepPurple.withOpacity(0.15)
+                      : Colors.grey.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.device_hub,
+                  color: isActive ? Colors.deepPurple : Colors.grey,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        const Icon(
-                          Icons.cloud_off,
-                          size: 64,
-                          color: Colors.grey,
+                        Expanded(
+                          child: Text(
+                            s.name,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: isActive ? Colors.deepPurple : Colors.black87,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 16),
+                        if (isActive)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 16,
+                                  color: Colors.green.shade700,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  tr.t('settings.server_active'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.green.shade700,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.cloud,
+                          size: 14,
+                          color: Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 6),
                         Text(
-                          tr.t('settings.no_servers'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                          s.baseUrl,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade700,
                           ),
                         ),
                       ],
                     ),
-                  )
-                : ListView.builder(
-                    itemCount: _servers.length,
-                    itemBuilder: (context, index) {
-                      final s = _servers[index];
-                      final isActive = _activeIndex == index;
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
+                    if (s.username.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.person,
+                            size: 14,
+                            color: Colors.grey.shade500,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${tr.t('settings.username')}: ${s.username}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (authStatus && isActive) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                        child: ListTile(
-                          leading: Icon(
-                            isActive
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked,
-                            color: isActive ? Colors.deepPurple : null,
-                          ),
-                          title: Text(s.name),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.baseUrl),
-                              if (s.username.isNotEmpty)
-                                Text(
-                                  '${tr.t('settings.username')}: ${s.username}',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                            ],
-                          ),
-                          trailing: Wrap(
-                            spacing: 8,
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  isActive ? Icons.check : Icons.play_arrow,
-                                  color: isActive ? Colors.green : null,
-                                ),
-                                onPressed: () => _selectServer(index),
-                                tooltip: isActive
-                                    ? tr.t('settings.server_active')
-                                    : 'Entrar',
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.edit, color: Colors.blue),
-                                onPressed: () => _addOrEditServer(index: index),
-                                tooltip: tr.t('settings.edit'),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
-                                onPressed: () => _removeServer(index),
-                                tooltip: 'Remover',
-                              ),
-                            ],
-                          ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      );
-                    },
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.lock_open,
+                              size: 14,
+                              color: Colors.green.shade700,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              tr.t('settings.auth_ok'),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.green.shade700,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      isActive ? Icons.check : Icons.play_arrow,
+                      color: isActive ? Colors.green : Colors.deepPurple,
+                    ),
+                    onPressed: () => _selectServer(index),
+                    tooltip: isActive
+                        ? tr.t('settings.server_active')
+                        : 'Entrar',
                   ),
+                  const SizedBox(height: 8),
+                  IconButton(
+                    icon: const Icon(Icons.edit, color: Colors.blue),
+                    onPressed: () => _addOrEditServer(index: index),
+                    tooltip: tr.t('settings.edit'),
+                  ),
+                  const SizedBox(height: 8),
+                  IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => _removeServer(index),
+                    tooltip: 'Remover',
+                  ),
+                ],
+              ),
+            ],
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(tr.t('settings.language')),
-            trailing: DropdownButton<String>(
-              value: tr.languageCode,
-              items: [
-                DropdownMenuItem(
-                  value: 'pt',
-                  child: Text(tr.t('settings.language_pt')),
-                ),
-                DropdownMenuItem(
-                  value: 'en',
-                  child: Text(tr.t('settings.language_en')),
-                ),
-              ],
-              onChanged: (code) {
-                if (code != null) _changeLanguage(code);
-              },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = context.watch<TranslationService>();
+
+    return Scaffold(
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        elevation: 0,
+        centerTitle: true,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.monitor_heart, color: Colors.deepPurple),
+            const SizedBox(width: 8),
+            Text(
+              tr.t('app.title'),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
             ),
+          ],
+        ),
+        actions: [
+          PopupMenuButton<int>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              if (value == 1) _exportConfigs();
+              if (value == 2) _importConfigs();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 1,
+                child: Row(
+                  children: [
+                    const Icon(Icons.file_download, size: 18),
+                    const SizedBox(width: 8),
+                    Text(tr.t('settings.export')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 2,
+                child: Row(
+                  children: [
+                    const Icon(Icons.file_upload, size: 18),
+                    const SizedBox(width: 8),
+                    Text(tr.t('settings.import')),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadConfigs,
+        child: _servers.isEmpty ? _buildEmptyState() : ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: _servers.length,
+          itemBuilder: (context, index) {
+            return _buildServerCard(_servers[index], index);
+          },
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _addOrEditServer(),
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(
+          tr.t('settings.add'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Colors.deepPurple,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.language, color: Colors.deepPurple),
+              title: Text(tr.t('settings.language')),
+              trailing: DropdownButton<String>(
+                value: tr.languageCode,
+                items: [
+                  DropdownMenuItem(
+                    value: 'pt',
+                    child: Text(tr.t('settings.language_pt')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'en',
+                    child: Text(tr.t('settings.language_en')),
+                  ),
+                ],
+                onChanged: (code) {
+                  if (code != null) _changeLanguage(code);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
