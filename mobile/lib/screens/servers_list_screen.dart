@@ -373,20 +373,25 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           color: Colors.grey.shade700,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _nameController,
                         decoration: InputDecoration(
                           hintText: 'Ex: Meu Proxmox',
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          prefixIcon: const Icon(Icons.device_hub),
+                          prefixIcon: const Icon(Icons.device_hub, size: 18),
                           filled: true,
                           fillColor: Colors.grey.shade50,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          isDense: true,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       // Host e porta lado a lado
                       Row(
                         children: [
@@ -403,17 +408,22 @@ class _ServersListScreenState extends State<ServersListScreen> {
                                     color: Colors.grey.shade700,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 TextField(
                                   controller: _hostController,
                                   decoration: InputDecoration(
                                     hintText: '192.168.1.100',
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                    prefixIcon: const Icon(Icons.cloud),
+                                    prefixIcon: const Icon(Icons.cloud, size: 18),
                                     filled: true,
                                     fillColor: Colors.grey.shade50,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    isDense: true,
                                   ),
                                 ),
                               ],
@@ -432,18 +442,23 @@ class _ServersListScreenState extends State<ServersListScreen> {
                                     color: Colors.grey.shade700,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 TextField(
                                   controller: _portController,
                                   keyboardType: TextInputType.number,
                                   decoration: InputDecoration(
                                     hintText: '8006',
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                    prefixIcon: const Icon(Icons.tune),
+                                    prefixIcon: const Icon(Icons.tune, size: 18),
                                     filled: true,
                                     fillColor: Colors.grey.shade50,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    isDense: true,
                                   ),
                                 ),
                               ],
@@ -451,7 +466,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       // HTTPS toggle
                       Row(
                         children: [
@@ -472,7 +487,7 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 12),
                       // Utilizador
                       Text(
                         tr.t('settings.username'),
@@ -482,20 +497,25 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           color: Colors.grey.shade700,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _userController,
                         decoration: InputDecoration(
                           hintText: 'admin',
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          prefixIcon: const Icon(Icons.person),
+                          prefixIcon: const Icon(Icons.person, size: 18),
                           filled: true,
                           fillColor: Colors.grey.shade50,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          isDense: true,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       // Senha
                       Text(
                         tr.t('settings.password'),
@@ -505,18 +525,23 @@ class _ServersListScreenState extends State<ServersListScreen> {
                           color: Colors.grey.shade700,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _passController,
                         obscureText: true,
                         decoration: InputDecoration(
                           hintText: '••••••••',
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          prefixIcon: const Icon(Icons.lock),
+                          prefixIcon: const Icon(Icons.lock, size: 18),
                           filled: true,
                           fillColor: Colors.grey.shade50,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          isDense: true,
                         ),
                       ),
                       const SizedBox(height: 24),
